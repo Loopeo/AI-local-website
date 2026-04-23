@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dice Roller · Dragon's Hoard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Inter:ital,opsz,wght@0,14..32,200..800;1,14..32,200..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        /* Additional dice roller styles */
+        .dice-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .dice-btn {
+            background: linear-gradient(145deg, #3a2c19, #1f1809);
+            border: 2px solid #7a623f;
+            color: #f7d98c;
+            padding: 1rem 1.5rem;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            font-family: 'MedievalSharp', cursive;
+            font-size: 1.1rem;
+            position: relative;
+            overflow: hidden;
+            min-width: 80px;
+            text-align: center;
+        }
+        
+        .dice-btn::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 215, 0, 0.2), transparent 70%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .dice-btn:hover {
+            background: linear-gradient(145deg, #6b5a3b, #3a2c19);
+            border-color: #e4b962;
+            box-shadow: 0 0 20px rgba(219, 169, 81, 0.5);
+            transform: translateY(-3px);
+        }
+        
+        .dice-btn:hover::before {
+            opacity: 1;
+        }
+        
+        .dice-btn:active {
+            transform: translateY(-1px);
+            box-shadow: 0 0 30px rgba(219, 169, 81, 0.8);
+        }
+        
+        .dice-btn .dice-icon {
+            display: block;
+            font-size: 1.5rem;
+            margin-bottom: 0.2rem;
+        }
+        
+        .modifier-group {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 1rem;
+            border-radius: 15px;
+            border: 1px solid #5e4a2e;
+        }
+        
+        .modifier-group label {
+            color: #b9a577;
+            font-family: 'MedievalSharp', cursive;
+            font-size: 1.1rem;
+            white-space: nowrap;
+        }
+        
+        .modifier-input {
+            background: #211a0a;
+            border: 2px solid #7d6b41;
+            border-radius: 10px;
+            padding: 0.5rem 1rem;
+            color: #f7e5c2;
+            font-family: 'Inter', sans-serif;
+            width: 100px;
+            text-align: center;
+            font-size: 1.1rem;
+            outline: none;
+            transition: all 0.25s ease;
+        }
+        
+        .modifier-input:focus {
+            border-color: #daa520;
+            box-shadow: 0 0 13px #c49a2b;
+        }
+        
+        .formula-display-container {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+        
+        .formula-display {
+            background: #0a0702;
+            border: 2px solid #5e4a2e;
+            padding: 1rem 3rem 1rem 1.5rem;
+            border-radius: 15px;
+            color: #f5d742;
+            font-size: 1.2rem;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 1px;
+            min-height: 3rem;
+            word-break: break-all;
+        }
+        
+        .formula-display.placeholder {
+            color: #6b5a3b;
+            font-style: italic;
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .clear-formula-btn {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(139, 115, 85, 0.3);
+            border: 1px solid #8b7355;
+            color: #f3c9a0;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.25s ease;
+            opacity: 0.7;
+        }
+        
+        .clear-formula-btn:hover {
+            background: rgba(180, 40, 40, 0.6);
+            border-color: #a05252;
+            opacity: 1;
+            transform: translateY(-50%) scale(1.1);
+        }
+        
+        .roll-button {
+            background: linear-gradient(180deg, #dbb45c 0%, #7a5e2e 100%);
+            border: 2px solid #efcd84;
+            color: #111;
+            font-weight: bold;
+            font-family: 'MedievalSharp', cursive;
+            padding: 1rem;
+            border-radius: 2.5rem;
+            cursor: pointer;
+            letter-spacing: 1px;
+            font-size: 1.2rem;
+            width: 100%;
+            transition: all 0.25s ease;
+            margin-bottom: 1.5rem;
+            text-transform: uppercase;
+        }
+        
+        .roll-button:hover {
+            background: linear-gradient(180deg, #efcd7a 0%, #b48b3a 100%);
+            box-shadow: 0 0 25px #e5b448, 0 8px 15px rgba(0, 0, 0, 0.5);
+            transform: translateY(-2px);
+        }
+        
+        .roll-button:active {
+            transform: translateY(0);
+        }
+        
+        .result-display {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid #b49450;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .result-total {
+            font-size: 3rem;
+            color: #f5d742;
+            font-weight: bold;
+            text-shadow: 0 0 20px rgba(245, 215, 66, 0.6);
+            font-family: 'MedievalSharp', cursive;
+        }
+        
+        .result-total.minimum-roll {
+            color: #ff6b6b;
+            text-shadow: 0 0 20px rgba(255, 107, 107, 0.6);
+            animation: pulseWarning 0.5s ease 3;
+        }
+        
+        @keyframes pulseWarning {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.1);
+            }
+        }
+        
+        .result-breakdown {
+            font-size: 1.1rem;
+            color: #b9a577;
+            margin-top: 0.5rem;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .minimum-notice {
+            color: #ff6b6b;
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+            font-style: italic;
+        }
+        
+        .history-section {
+            margin-top: 1.5rem;
+        }
+        
+        .history-section h3 {
+            margin-bottom: 0.8rem;
+        }
+        
+        .history-scroll {
+            background: #1f1608;
+            border-radius: 15px;
+            padding: 1rem;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #3a2c19;
+        }
+        
+        .history-item {
+            padding: 0.5rem;
+            border-bottom: 1px solid rgba(180, 149, 75, 0.2);
+            font-size: 0.9rem;
+            transition: background 0.2s;
+        }
+        
+        .history-item:hover {
+            background: rgba(180, 149, 75, 0.1);
+        }
+        
+        .history-item:last-child {
+            border-bottom: none;
+        }
+        
+        .history-time {
+            color: #6b5a3b;
+            font-size: 0.8rem;
+        }
+        
+        .history-minimum {
+            color: #ff6b6b;
+            font-size: 0.8rem;
+            font-style: italic;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-scroll">
+        <div class="title-section">
+            <h1>⚔️ Dragon's Hoard ⚔️</h1>
+        </div>
+        
+        <nav class="nav-bar">
+            <a href="campaign.html" class="nav-btn">📜 Campaigns</a>
+            <a href="npc-generator.html" class="nav-btn">🧝 NPC Generator</a>
+            <a href="encounter-builder.html" class="nav-btn">⚔️ Encounters</a>
+            <a href="dice-roller.html" class="nav-btn active-tab">🎲 Dice Roller</a>
+            <a href="lore-library.html" class="nav-btn">📖 Lore Library</a>
+        </nav>
+        
+        <div class="view-container">
+            <h2>🎲 Dice Roller</h2>
+            
+            <!-- Dice Buttons -->
+            <div class="dice-group">
+                <button class="dice-btn" onclick="addDiceToFormula(4)">
+                    <span class="dice-icon">🎲</span> d4
+                </button>
+                <button class="dice-btn" onclick="addDiceToFormula(6)">
+                    <span class="dice-icon">🎲</span> d6
+                </button>
+                <button class="dice-btn" onclick="addDiceToFormula(8)">
+                    <span class="dice-icon">🎲</span> d8
+                </button>
+                <button class="dice-btn" onclick="addDiceToFormula(10)">
+                    <span class="dice-icon">🎲</span> d10
+                </button>
+                <button class="dice-btn" onclick="addDiceToFormula(12)">
+                    <span class="dice-icon">🎲</span> d12
+                </button>
+                <button class="dice-btn" onclick="addDiceToFormula(20)">
+                    <span class="dice-icon">🎲</span> d20
+                </button>
+            </div>
+            
+            <!-- Modifier Input -->
+            <div class="modifier-group">
+                <label for="modifierInput">⚡ Modifier:</label>
+                <input type="number" id="modifierInput" class="modifier-input" value="0" onchange="updateFormulaDisplay()" oninput="updateFormulaDisplay()">
+            </div>
+            
+            <!-- Custom Roll Formula Display -->
+            <div class="formula-display-container">
+                <div class="formula-display placeholder" id="formulaDisplay">Choose a die to roll!</div>
+                <button class="clear-formula-btn" onclick="clearFormula()" title="Clear formula">✕</button>
+            </div>
+            
+            <!-- Roll Button -->
+            <button class="roll-button" id="rollButton">🎯 Roll Dice</button>
+            
+            <!-- Roll Result -->
+            <div id="resultContainer" style="display: none;">
+                <div class="result-display">
+                    <div class="result-total" id="rollTotal"></div>
+                    <div class="result-breakdown" id="rollBreakdown"></div>
+                    <div class="minimum-notice" id="minimumNotice" style="display: none;">
+                        ⚠️ Roll was 0 or negative - automatically set to minimum of 1
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Roll History -->
+            <div class="history-section">
+                <h3>📜 Roll History</h3>
+                <div class="history-scroll" id="rollHistory">
+                    <div style="color: #6b5a3b; text-align: center; padding: 1rem;">
+                        No rolls yet. Start rolling!
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== DICE STATE ==========
+        let diceFormula = {
+            d4: 0,
+            d6: 0,
+            d8: 0,
+            d10: 0,
+            d12: 0,
+            d20: 0
+        };
+        
+        let rollHistory = [];
+
+        // ========== DICE MANAGEMENT ==========
+        function addDiceToFormula(sides) {
+            const key = `d${sides}`;
+            diceFormula[key] = (diceFormula[key] || 0) + 1;
+            updateFormulaDisplay();
+            
+            // Brief animation feedback
+            const buttons = document.querySelectorAll('.dice-btn');
+            buttons.forEach(btn => {
+                if (btn.textContent.includes(`d${sides}`)) {
+                    btn.style.transform = 'scale(0.95)';
+                    setTimeout(() => {
+                        btn.style.transform = '';
+                    }, 100);
+                }
+            });
+        }
+
+        function updateFormulaDisplay() {
+            const modifier = parseInt(document.getElementById('modifierInput').value) || 0;
+            const parts = [];
+            
+            // Build dice parts
+            for (const [dice, count] of Object.entries(diceFormula)) {
+                if (count > 0) {
+                    const sides = dice.substring(1);
+                    parts.push(`${count}d${sides}`);
+                }
+            }
+            
+            let formula = parts.join(' + ');
+            
+            // Add modifier
+            if (modifier !== 0) {
+                if (formula) {
+                    formula += modifier > 0 ? ` + ${modifier}` : ` - ${Math.abs(modifier)}`;
+                } else {
+                    formula = `${modifier}`;
+                }
+            }
+            
+            // Update display
+            const display = document.getElementById('formulaDisplay');
+            if (!formula) {
+                display.textContent = 'Choose a die to roll!';
+                display.classList.add('placeholder');
+            } else {
+                display.textContent = formula;
+                display.classList.remove('placeholder');
+            }
+        }
+
+        function clearFormula() {
+            diceFormula = {
+                d4: 0,
+                d6: 0,
+                d8: 0,
+                d10: 0,
+                d12: 0,
+                d20: 0
+            };
+            document.getElementById('modifierInput').value = 0;
+            updateFormulaDisplay();
+            document.getElementById('resultContainer').style.display = 'none';
+        }
+
+        // ========== ROLLING ==========
+        function rollSingleDice(sides) {
+            return Math.floor(Math.random() * sides) + 1;
+        }
+
+        function performRoll() {
+            const modifier = parseInt(document.getElementById('modifierInput').value) || 0;
+            let totalResult = 0;
+            let breakdownResults = [];
+            let hasDice = false;
+            let wasAdjusted = false;
+            
+            // Roll each dice type
+            for (const [dice, count] of Object.entries(diceFormula)) {
+                if (count > 0) {
+                    hasDice = true;
+                    const sides = parseInt(dice.substring(1));
+                    for (let i = 0; i < count; i++) {
+                        const roll = rollSingleDice(sides);
+                        totalResult += roll;
+                        breakdownResults.push(roll);
+                    }
+                }
+            }
+            
+            // Add modifier
+            if (modifier !== 0) {
+                totalResult += modifier;
+                breakdownResults.push(modifier);
+            }
+            
+            if (!hasDice && modifier === 0) {
+                alert('Please add at least one dice to roll!');
+                return;
+            }
+            
+            // Apply minimum rule: if total is 0 or negative, set to 1
+            if (totalResult <= 0) {
+                totalResult = 1;
+                wasAdjusted = true;
+            }
+            
+            // Build the breakdown string
+            const breakdownString = breakdownResults.join(' + ');
+            const formulaText = document.getElementById('formulaDisplay').textContent;
+            
+            // Display results
+            const totalElement = document.getElementById('rollTotal');
+            totalElement.textContent = totalResult;
+            
+            if (wasAdjusted) {
+                totalElement.classList.add('minimum-roll');
+                document.getElementById('minimumNotice').style.display = 'block';
+                // Remove animation class after it completes
+                setTimeout(() => {
+                    totalElement.classList.remove('minimum-roll');
+                }, 1500);
+            } else {
+                totalElement.classList.remove('minimum-roll');
+                document.getElementById('minimumNotice').style.display = 'none';
+            }
+            
+            document.getElementById('rollBreakdown').textContent = 
+                `${totalResult} = ${breakdownString}${wasAdjusted ? ' (adjusted to minimum 1)' : ''}`;
+            document.getElementById('resultContainer').style.display = 'block';
+            
+            // Add to history
+            rollHistory.unshift({
+                formula: formulaText,
+                total: totalResult,
+                breakdown: breakdownString,
+                wasAdjusted: wasAdjusted,
+                timestamp: new Date()
+            });
+            
+            // Keep only last 20 rolls
+            if (rollHistory.length > 20) {
+                rollHistory.pop();
+            }
+            
+            renderHistory();
+            
+            // Clear the formula after rolling
+            clearFormula();
+        }
+
+        // ========== HISTORY ==========
+        function renderHistory() {
+            const historyDiv = document.getElementById('rollHistory');
+            
+            if (rollHistory.length === 0) {
+                historyDiv.innerHTML = `
+                    <div style="color: #6b5a3b; text-align: center; padding: 1rem;">
+                        No rolls yet. Start rolling!
+                    </div>
+                `;
+                return;
+            }
+            
+            historyDiv.innerHTML = rollHistory.map(entry => `
+                <div class="history-item">
+                    <div class="history-time">${formatTime(entry.timestamp)}</div>
+                    <div style="color: #f5d742; font-weight: bold;">
+                        ${entry.total}
+                        ${entry.wasAdjusted ? '<span class="history-minimum"> (min 1)</span>' : ''}
+                    </div>
+                    <div style="color: #b9a577; font-size: 0.85rem;">${escapeHtml(entry.formula)}</div>
+                    <div style="color: #8b7355; font-size: 0.8rem;">${escapeHtml(entry.breakdown)}</div>
+                </div>
+            `).join('');
+        }
+
+        function formatTime(date) {
+            return date.toLocaleTimeString('en-US', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true
+            });
+        }
+
+        // ========== UTILITY ==========
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ========== EVENT LISTENERS ==========
+        document.getElementById('rollButton').addEventListener('click', performRoll);
+        
+        // Keyboard shortcut: Enter to roll
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && document.activeElement !== document.getElementById('modifierInput')) {
+                e.preventDefault();
+                performRoll();
+            }
+        });
+
+        // ========== INITIALIZATION ==========
+        updateFormulaDisplay();
+        console.log('🎲 Dice Roller initialized and ready!');
+        console.log('📏 Rule: Any roll of 0 or less is automatically set to 1');
+    </script>
+</body>
+</html>

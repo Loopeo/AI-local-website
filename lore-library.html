@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lore Library · Dragon's Hoard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Inter:ital,opsz,wght@0,14..32,200..800;1,14..32,200..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        /* Additional styles for category suggestions */
+        .category-suggestions {
+            position: absolute;
+            background: #2a1f10;
+            border: 1px solid #b99b6b;
+            border-radius: 10px;
+            max-height: 150px;
+            overflow-y: auto;
+            z-index: 10;
+            width: calc(100% - 2px);
+            display: none;
+        }
+        
+        .category-suggestions.active {
+            display: block;
+        }
+        
+        .category-suggestion-item {
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            color: #e8d7b5;
+            transition: background 0.2s;
+        }
+        
+        .category-suggestion-item:hover {
+            background: #6b5a3b;
+            color: #ffde9e;
+        }
+        
+        .input-wrapper {
+            position: relative;
+        }
+        
+        /* Enhanced card styles */
+        .lore-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: var(--radius-sm);
+            padding: 1.2rem;
+            box-shadow: var(--shadow-card);
+            transition: all var(--transition-speed) ease;
+            cursor: pointer;
+            position: relative;
+            height: fit-content;
+        }
+        
+        .lore-card:hover {
+            background: var(--bg-card-hover);
+            border-color: #daa520;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.8), 0 0 15px rgba(218, 165, 32, 0.3);
+            transform: translateY(-3px);
+        }
+        
+        .lore-card.expanded {
+            grid-column: 1 / -1;
+            cursor: default;
+            border-color: #e4b962;
+            box-shadow: 0 0 25px rgba(218, 165, 32, 0.4);
+        }
+        
+        .lore-card .lore-preview {
+            color: #b9a577;
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+            line-height: 1.4;
+        }
+        
+        .lore-card .lore-full-content {
+            display: none;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(180, 149, 75, 0.3);
+            white-space: pre-wrap;
+            line-height: 1.6;
+        }
+        
+        .lore-card.expanded .lore-full-content {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+        
+        .lore-card .lore-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.8rem;
+        }
+        
+        .lore-card.expanded .lore-actions {
+            justify-content: flex-end;
+        }
+        
+        /* Tags container enhancement */
+        .tags-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin: 0.8rem 0;
+            align-items: center;
+        }
+        
+        .tag {
+            background: rgba(180, 149, 75, 0.2);
+            border: 1px solid var(--border-card);
+            color: var(--text-secondary);
+            padding: 0.4rem 1rem;
+            border-radius: var(--radius-pill);
+            cursor: pointer;
+            transition: all var(--transition-speed) ease;
+            font-size: 0.85rem;
+            user-select: none;
+        }
+        
+        .tag:hover {
+            background: rgba(180, 149, 75, 0.4);
+            transform: translateY(-1px);
+        }
+        
+        .tag.active {
+            background: var(--accent-gold);
+            color: var(--text-dark);
+            border-color: #f3cf7a;
+            box-shadow: 0 0 10px rgba(240, 184, 77, 0.4);
+            font-weight: bold;
+        }
+        
+        .tag-clear {
+            background: transparent;
+            border: 1px dashed #8b7355;
+            color: #8b7355;
+            font-style: italic;
+        }
+        
+        .tag-clear:hover {
+            background: rgba(139, 115, 85, 0.2);
+            color: #ffde9e;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-scroll">
+        <div class="title-section">
+            <h1>⚔️ Dragon's Hoard ⚔️</h1>
+        </div>
+        
+        <nav class="nav-bar">
+            <a href="campaign.html" class="nav-btn">📜 Campaigns</a>
+            <a href="npc-generator.html" class="nav-btn">🧝 NPC Generator</a>
+            <a href="encounter-builder.html" class="nav-btn">⚔️ Encounters</a>
+            <a href="dice-roller.html" class="nav-btn">🎲 Dice Roller</a>
+            <a href="lore-library.html" class="nav-btn active-tab">📖 Lore Library</a>
+        </nav>
+        
+        <div class="view-container">
+            <div class="flex-between" style="margin-bottom: 1rem;">
+                <h2 style="margin-bottom: 0;">📖 Lore Library</h2>
+                <button class="btn-gold" id="createLoreBtn">✨ Create New Lore</button>
+            </div>
+            
+            <!-- Search Bar -->
+            <div class="search-container">
+                <input type="text" id="searchInput" class="input-field" placeholder="🔍 Search lore by title or content...">
+                <button class="clear-search" id="clearSearchBtn" style="display: none;">✕</button>
+            </div>
+            
+            <!-- Category Filters -->
+            <div class="tags-container" id="categoryTags">
+                <span style="color: #8b7355; font-size: 0.85rem;">Filter by category:</span>
+            </div>
+            
+            <!-- Lore Cards Grid -->
+            <div class="card-grid" id="loreGrid"></div>
+            
+            <!-- Pagination -->
+            <div class="pagination" id="lorePagination"></div>
+        </div>
+    </div>
+
+    <!-- Modal for Creating/Editing Lore -->
+    <div class="modal-overlay" id="loreModal">
+        <div class="modal-content">
+            <h2 id="modalTitle">Create New Lore Entry</h2>
+            <div class="flex-column">
+                <div>
+                    <label style="color: #b9a577; font-size: 0.9rem; margin-bottom: 0.3rem; display: block;">Lore Name</label>
+                    <input type="text" id="loreTitle" class="input-field" placeholder="Lore" maxlength="50" pattern="[A-Za-z0-9\s]+" title="Only letters, numbers, and spaces allowed (max 50 characters)">
+                </div>
+                
+                <div class="input-wrapper">
+                    <label style="color: #b9a577; font-size: 0.9rem; margin-bottom: 0.3rem; display: block;">Category</label>
+                    <input type="text" id="loreCategory" class="input-field" placeholder="Category" maxlength="50" autocomplete="off">
+                    <div class="category-suggestions" id="categorySuggestions"></div>
+                </div>
+                
+                <div>
+                    <label style="color: #b9a577; font-size: 0.9rem; margin-bottom: 0.3rem; display: block;">Description</label>
+                    <textarea id="loreContent" class="text-area" placeholder="Description" rows="8"></textarea>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-gold" id="saveLoreBtn">Create</button>
+                <button class="btn-danger" id="cancelLoreBtn">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== CONSTANTS & STATE ==========
+        const STORAGE_KEY = 'dnd_lore';
+        const ITEMS_PER_PAGE = 10;
+        
+        let loreEntries = [];
+        let currentPage = 1;
+        let editingIndex = -1;
+        let activeFilters = new Set();
+        let searchQuery = '';
+
+        // ========== DATA MANAGEMENT ==========
+        function loadLore() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            loreEntries = stored ? JSON.parse(stored) : [];
+        }
+
+        function saveLore() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(loreEntries));
+        }
+
+        // ========== CATEGORY MANAGEMENT ==========
+        function getAllCategories() {
+            const categories = new Set();
+            loreEntries.forEach(entry => {
+                if (entry.category && entry.category.trim()) {
+                    categories.add(entry.category.trim());
+                }
+            });
+            return Array.from(categories).sort();
+        }
+
+        function getFilteredLore() {
+            let filtered = [...loreEntries];
+            
+            // Apply category filters
+            if (activeFilters.size > 0) {
+                filtered = filtered.filter(entry => activeFilters.has(entry.category));
+            }
+            
+            // Apply search query
+            if (searchQuery) {
+                const query = searchQuery.toLowerCase();
+                filtered = filtered.filter(entry => 
+                    entry.title.toLowerCase().includes(query) ||
+                    entry.content.toLowerCase().includes(query) ||
+                    (entry.category && entry.category.toLowerCase().includes(query))
+                );
+            }
+            
+            return filtered;
+        }
+
+        // ========== RENDERING ==========
+        function renderCategoryTags() {
+            const tagsDiv = document.getElementById('categoryTags');
+            const categories = getAllCategories();
+            
+            let tagsHTML = '<span style="color: #8b7355; font-size: 0.85rem;">Filter by category:</span>';
+            
+            if (activeFilters.size > 0) {
+                tagsHTML += `<span class="tag tag-clear" onclick="clearAllFilters()">✕ Clear All Filters</span>`;
+            }
+            
+            if (categories.length === 0) {
+                tagsHTML += '<span style="color: #8b7355; font-size: 0.8rem; font-style: italic;">No categories yet</span>';
+            } else {
+                categories.forEach(category => {
+                    const isActive = activeFilters.has(category);
+                    tagsHTML += `<span class="tag ${isActive ? 'active' : ''}" onclick="toggleCategoryFilter('${escapeHtml(category)}')">📂 ${escapeHtml(category)}</span>`;
+                });
+            }
+            
+            tagsDiv.innerHTML = tagsHTML;
+        }
+
+        function renderLoreGrid() {
+            const grid = document.getElementById('loreGrid');
+            const pagination = document.getElementById('lorePagination');
+            const filtered = getFilteredLore();
+            
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 2rem; color: #8b7355;">
+                        <p style="font-size: 1.2rem;">📚 No lore entries found</p>
+                        <p style="font-size: 0.9rem;">Create your first lore entry or adjust your filters</p>
+                    </div>
+                `;
+                pagination.innerHTML = '';
+                return;
+            }
+            
+            const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
+            if (currentPage > totalPages) currentPage = totalPages;
+            
+            const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+            const endIndex = startIndex + ITEMS_PER_PAGE;
+            const pageLore = filtered.slice(startIndex, endIndex);
+            
+            grid.innerHTML = pageLore.map(lore => {
+                const originalIndex = loreEntries.indexOf(lore);
+                const preview = lore.content.length > 150 ? lore.content.substring(0, 150) + '...' : lore.content;
+                
+                return `
+                    <div class="lore-card" data-lore-index="${originalIndex}" onclick="toggleLoreCard(this, ${originalIndex})">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                            <div style="flex: 1;">
+                                <div class="card-title">${escapeHtml(lore.title)}</div>
+                                ${lore.category ? `<div style="color: #daa520; font-size: 0.85rem; margin-top: 0.2rem;">📂 ${escapeHtml(lore.category)}</div>` : ''}
+                            </div>
+                            <div class="lore-actions" style="margin-top: 0;">
+                                <button class="btn-gold btn-small" onclick="event.stopPropagation(); editLore(${originalIndex})" title="Edit">✏️</button>
+                                <button class="btn-danger btn-small" onclick="event.stopPropagation(); deleteLore(${originalIndex})" title="Delete">🗑️</button>
+                            </div>
+                        </div>
+                        <div class="lore-preview">${escapeHtml(preview)}</div>
+                        <div class="lore-full-content">${escapeHtml(lore.content)}</div>
+                    </div>
+                `;
+            }).join('');
+            
+            // Render pagination
+            renderPagination(totalPages);
+        }
+
+        function renderPagination(totalPages) {
+            const pagination = document.getElementById('lorePagination');
+            
+            if (totalPages <= 1) {
+                pagination.innerHTML = '';
+                return;
+            }
+            
+            let paginationHTML = '';
+            
+            // Previous button
+            paginationHTML += `<button ${currentPage === 1 ? 'disabled' : ''} onclick="changePage(${currentPage - 1})">◀ Prev</button>`;
+            
+            // Page numbers
+            const maxVisiblePages = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+            let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+            
+            if (endPage - startPage + 1 < maxVisiblePages) {
+                startPage = Math.max(1, endPage - maxVisiblePages + 1);
+            }
+            
+            if (startPage > 1) {
+                paginationHTML += `<button onclick="changePage(1)">1</button>`;
+                if (startPage > 2) paginationHTML += `<span style="color: #8b7355;">...</span>`;
+            }
+            
+            for (let i = startPage; i <= endPage; i++) {
+                paginationHTML += `<button class="${i === currentPage ? 'active-page' : ''}" onclick="changePage(${i})">${i}</button>`;
+            }
+            
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) paginationHTML += `<span style="color: #8b7355;">...</span>`;
+                paginationHTML += `<button onclick="changePage(${totalPages})">${totalPages}</button>`;
+            }
+            
+            // Next button
+            paginationHTML += `<button ${currentPage === totalPages ? 'disabled' : ''} onclick="changePage(${currentPage + 1})">Next ▶</button>`;
+            
+            pagination.innerHTML = paginationHTML;
+        }
+
+        // ========== INTERACTIONS ==========
+        function toggleLoreCard(card, index) {
+            // Don't toggle if clicking on buttons
+            if (event.target.closest('button')) return;
+            
+            const isExpanded = card.classList.contains('expanded');
+            
+            // Close all other expanded cards
+            document.querySelectorAll('.lore-card.expanded').forEach(c => {
+                if (c !== card) c.classList.remove('expanded');
+            });
+            
+            // Toggle current card
+            if (isExpanded) {
+                card.classList.remove('expanded');
+            } else {
+                card.classList.add('expanded');
+                // Scroll to the expanded card if needed
+                setTimeout(() => {
+                    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }, 100);
+            }
+        }
+
+        function changePage(page) {
+            const filtered = getFilteredLore();
+            const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
+            
+            if (page >= 1 && page <= totalPages) {
+                currentPage = page;
+                renderLoreGrid();
+            }
+        }
+
+        function toggleCategoryFilter(category) {
+            if (activeFilters.has(category)) {
+                activeFilters.delete(category);
+            } else {
+                activeFilters.add(category);
+            }
+            currentPage = 1;
+            renderLoreGrid();
+            renderCategoryTags();
+        }
+
+        function clearAllFilters() {
+            activeFilters.clear();
+            currentPage = 1;
+            renderLoreGrid();
+            renderCategoryTags();
+        }
+
+        // ========== MODAL OPERATIONS ==========
+        function showCreateModal() {
+            editingIndex = -1;
+            document.getElementById('modalTitle').textContent = 'Create New Lore Entry';
+            document.getElementById('loreTitle').value = '';
+            document.getElementById('loreCategory').value = '';
+            document.getElementById('loreContent').value = '';
+            document.getElementById('saveLoreBtn').textContent = 'Create';
+            document.getElementById('loreModal').classList.add('active');
+            hideCategorySuggestions();
+        }
+
+        function editLore(index) {
+            editingIndex = index;
+            const lore = loreEntries[index];
+            document.getElementById('modalTitle').textContent = 'Edit Lore Entry';
+            document.getElementById('loreTitle').value = lore.title;
+            document.getElementById('loreCategory').value = lore.category;
+            document.getElementById('loreContent').value = lore.content;
+            document.getElementById('saveLoreBtn').textContent = 'Save Changes';
+            document.getElementById('loreModal').classList.add('active');
+            hideCategorySuggestions();
+        }
+
+        function saveLoreEntry() {
+            const title = document.getElementById('loreTitle').value.trim();
+            const category = document.getElementById('loreCategory').value.trim();
+            const content = document.getElementById('loreContent').value.trim();
+            
+            // Validate title
+            if (!title) {
+                alert('Please enter a lore name.');
+                return;
+            }
+            
+            if (!/^[A-Za-z0-9\s]+$/.test(title)) {
+                alert('Lore name can only contain letters, numbers, and spaces.');
+                return;
+            }
+            
+            if (title.length > 50) {
+                alert('Lore name must be 50 characters or less.');
+                return;
+            }
+            
+            // Validate category (if provided)
+            if (category && category.length > 50) {
+                alert('Category must be 50 characters or less.');
+                return;
+            }
+            
+            // Validate content
+            if (!content) {
+                alert('Please enter a description.');
+                return;
+            }
+            
+            const loreEntry = {
+                title,
+                category,
+                content,
+                updatedAt: new Date().toISOString()
+            };
+            
+            if (editingIndex >= 0) {
+                // Update existing entry
+                loreEntries[editingIndex] = {...loreEntries[editingIndex], ...loreEntry};
+            } else {
+                // Add new entry at the beginning
+                loreEntries.unshift(loreEntry);
+                currentPage = 1;
+            }
+            
+            saveLore();
+            document.getElementById('loreModal').classList.remove('active');
+            renderLoreGrid();
+            renderCategoryTags();
+        }
+
+        function deleteLore(index) {
+            if (confirm('Are you sure you want to delete this lore entry? This action cannot be undone.')) {
+                loreEntries.splice(index, 1);
+                saveLore();
+                
+                // Adjust current page if necessary
+                const filtered = getFilteredLore();
+                const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
+                if (currentPage > totalPages) {
+                    currentPage = Math.max(1, totalPages);
+                }
+                
+                renderLoreGrid();
+                renderCategoryTags();
+            }
+        }
+
+        // ========== CATEGORY SUGGESTIONS ==========
+        function showCategorySuggestions() {
+            const input = document.getElementById('loreCategory');
+            const suggestionsDiv = document.getElementById('categorySuggestions');
+            const inputValue = input.value.toLowerCase().trim();
+            
+            if (!inputValue) {
+                hideCategorySuggestions();
+                return;
+            }
+            
+            const allCategories = getAllCategories();
+            const filtered = allCategories.filter(cat => 
+                cat.toLowerCase().includes(inputValue) && 
+                cat.toLowerCase() !== inputValue
+            );
+            
+            if (filtered.length === 0) {
+                hideCategorySuggestions();
+                return;
+            }
+            
+            suggestionsDiv.innerHTML = filtered.map(cat => 
+                `<div class="category-suggestion-item" onclick="selectCategorySuggestion('${escapeHtml(cat)}')">${escapeHtml(cat)}</div>`
+            ).join('');
+            
+            suggestionsDiv.classList.add('active');
+        }
+
+        function hideCategorySuggestions() {
+            document.getElementById('categorySuggestions').classList.remove('active');
+        }
+
+        function selectCategorySuggestion(category) {
+            document.getElementById('loreCategory').value = category;
+            hideCategorySuggestions();
+        }
+
+        // ========== UTILITY ==========
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ========== EVENT LISTENERS ==========
+        document.getElementById('createLoreBtn').addEventListener('click', showCreateModal);
+        
+        document.getElementById('saveLoreBtn').addEventListener('click', saveLoreEntry);
+        
+        document.getElementById('cancelLoreBtn').addEventListener('click', () => {
+            document.getElementById('loreModal').classList.remove('active');
+        });
+        
+        document.getElementById('loreModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                this.classList.remove('active');
+                hideCategorySuggestions();
+            }
+        });
+        
+        // Category input suggestions
+        document.getElementById('loreCategory').addEventListener('input', function() {
+            showCategorySuggestions();
+        });
+        
+        document.getElementById('loreCategory').addEventListener('focus', function() {
+            showCategorySuggestions();
+        });
+        
+        document.getElementById('loreCategory').addEventListener('blur', function() {
+            // Delay hiding to allow click on suggestions
+            setTimeout(hideCategorySuggestions, 200);
+        });
+        
+        // Search functionality
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            searchQuery = e.target.value;
+            currentPage = 1;
+            renderLoreGrid();
+            
+            // Show/hide clear button
+            const clearBtn = document.getElementById('clearSearchBtn');
+            clearBtn.style.display = searchQuery ? 'block' : 'none';
+        });
+        
+        document.getElementById('clearSearchBtn').addEventListener('click', function() {
+            document.getElementById('searchInput').value = '';
+            searchQuery = '';
+            currentPage = 1;
+            renderLoreGrid();
+            this.style.display = 'none';
+        });
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            // Escape to close modal
+            if (e.key === 'Escape') {
+                const modal = document.getElementById('loreModal');
+                if (modal.classList.contains('active')) {
+                    modal.classList.remove('active');
+                    hideCategorySuggestions();
+                }
+            }
+            
+            // Ctrl+F to focus search
+            if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+                e.preventDefault();
+                document.getElementById('searchInput').focus();
+            }
+        });
+
+        // ========== INITIALIZATION ==========
+        loadLore();
+        renderCategoryTags();
+        renderLoreGrid();
+        
+        console.log('📖 Lore Library initialized with', loreEntries.length, 'entries');
+    </script>
+</body>
+</html>

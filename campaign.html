@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campaign Manager · Dragon's Hoard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Inter:ital,opsz,wght@0,14..32,200..800;1,14..32,200..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="app-scroll">
+        <div class="title-section">
+            <h1>⚔️ Dragon's Hoard ⚔️</h1>
+        </div>
+        
+        <nav class="nav-bar">
+            <a href="campaign.html" class="nav-btn active-tab">📜 Campaigns</a>
+            <a href="npc-generator.html" class="nav-btn">🧝 NPC Generator</a>
+            <a href="encounter-builder.html" class="nav-btn">⚔️ Encounters</a>
+            <a href="dice-roller.html" class="nav-btn">🎲 Dice Roller</a>
+            <a href="lore-library.html" class="nav-btn">📖 Lore Library</a>
+        </nav>
+        
+        <div class="view-container">
+            <div class="flex-between">
+                <h2>📜 Campaign Ledger</h2>
+                <button class="btn-gold" id="createCampaignBtn">✨ Create New Campaign</button>
+            </div>
+            
+            <div class="card-grid" id="campaignGrid"></div>
+            
+            <div class="pagination" id="pagination"></div>
+        </div>
+    </div>
+
+    <!-- Modal for Creating/Editing Campaign -->
+    <div class="modal-overlay" id="campaignModal">
+        <div class="modal-content">
+            <h2 id="modalTitle">Create New Campaign</h2>
+            <div class="flex-column">
+                <input type="text" id="campName" class="input-field" placeholder="Campaign name" maxlength="50" pattern="[A-Za-z0-9\s]+" title="Only letters, numbers, and spaces allowed">
+                <textarea id="campDesc" class="text-area" placeholder="Description" rows="5"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-gold" id="saveCampaignBtn">Create</button>
+                <button class="btn-danger" id="cancelModalBtn">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Campaign Manager Logic
+        const STORAGE_KEY = 'dnd_campaigns';
+        const ITEMS_PER_PAGE = 10;
+        
+        let campaigns = [];
+        let currentPage = 1;
+        let editingIndex = -1;
+
+        // Load campaigns from localStorage
+        function loadCampaigns() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            campaigns = stored ? JSON.parse(stored) : [];
+        }
+
+        // Save campaigns to localStorage
+        function saveCampaigns() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(campaigns));
+        }
+
+        // Validate campaign name (only letters, numbers, spaces)
+        function isValidName(name) {
+            return /^[A-Za-z0-9\s]+$/.test(name) && name.trim().length > 0 && name.length <= 50;
+        }
+
+        // Render campaign cards with pagination
+        function renderCampaigns() {
+            const grid = document.getElementById('campaignGrid');
+            const pagination = document.getElementById('pagination');
+            
+            const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+            const endIndex = startIndex + ITEMS_PER_PAGE;
+            const pageCampaigns = campaigns.slice(startIndex, endIndex);
+            
+            grid.innerHTML = pageCampaigns.map((camp, index) => {
+                const actualIndex = startIndex + index;
+                const preview = camp.desc.length > 100 ? camp.desc.substring(0, 100) + '...' : camp.desc;
+                
+                return `
+                    <div class="entry-card" data-index="${actualIndex}" onclick="toggleCard(this, ${actualIndex})">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">${escapeHtml(camp.name)}</div>
+                                <div class="card-subtitle">${escapeHtml(preview)}</div>
+                            </div>
+                            <button class="btn-danger btn-small" onclick="event.stopPropagation(); deleteCampaign(${actualIndex})">🗑️</button>
+                        </div>
+                        <div class="card-details">
+                            <p><strong>Full Description:</strong></p>
+                            <p style="white-space: pre-wrap;">${escapeHtml(camp.desc)}</p>
+                            <button class="btn-gold btn-small" onclick="event.stopPropagation(); editCampaign(${actualIndex})" style="margin-top: 0.5rem;">✏️ Edit</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            // Render pagination
+            const totalPages = Math.ceil(campaigns.length / ITEMS_PER_PAGE);
+            let paginationHTML = '';
+            
+            if (totalPages > 1) {
+                paginationHTML += `<button ${currentPage === 1 ? 'disabled' : ''} onclick="changePage(${currentPage - 1})">◀ Prev</button>`;
+                
+                for (let i = 1; i <= totalPages; i++) {
+                    paginationHTML += `<button class="${i === currentPage ? 'active-page' : ''}" onclick="changePage(${i})">${i}</button>`;
+                }
+                
+                paginationHTML += `<button ${currentPage === totalPages ? 'disabled' : ''} onclick="changePage(${currentPage + 1})">Next ▶</button>`;
+            }
+            
+            pagination.innerHTML = paginationHTML;
+        }
+
+        // Toggle card expansion
+        function toggleCard(card, index) {
+            const isExpanded = card.classList.contains('expanded');
+            
+            // Close all expanded cards
+            document.querySelectorAll('.entry-card.expanded').forEach(c => c.classList.remove('expanded'));
+            
+            // Toggle clicked card
+            if (!isExpanded) {
+                card.classList.add('expanded');
+            }
+        }
+
+        // Change page
+        function changePage(page) {
+            const totalPages = Math.ceil(campaigns.length / ITEMS_PER_PAGE);
+            if (page >= 1 && page <= totalPages) {
+                currentPage = page;
+                renderCampaigns();
+            }
+        }
+
+        // Show modal for creating campaign
+        function showCreateModal() {
+            editingIndex = -1;
+            document.getElementById('modalTitle').textContent = 'Create New Campaign';
+            document.getElementById('campName').value = '';
+            document.getElementById('campDesc').value = '';
+            document.getElementById('saveCampaignBtn').textContent = 'Create';
+            document.getElementById('campaignModal').classList.add('active');
+        }
+
+        // Show modal for editing campaign
+        function editCampaign(index) {
+            editingIndex = index;
+            const camp = campaigns[index];
+            document.getElementById('modalTitle').textContent = 'Edit Campaign';
+            document.getElementById('campName').value = camp.name;
+            document.getElementById('campDesc').value = camp.desc;
+            document.getElementById('saveCampaignBtn').textContent = 'Save Changes';
+            document.getElementById('campaignModal').classList.add('active');
+        }
+
+        // Save campaign (create or update)
+        function saveCampaign() {
+            const name = document.getElementById('campName').value.trim();
+            const desc = document.getElementById('campDesc').value.trim();
+            
+            if (!isValidName(name)) {
+                alert('Campaign name must contain only letters, numbers, and spaces (max 50 characters).');
+                return;
+            }
+            
+            if (editingIndex >= 0) {
+                campaigns[editingIndex] = { name, desc };
+            } else {
+                campaigns.push({ name, desc });
+            }
+            
+            saveCampaigns();
+            document.getElementById('campaignModal').classList.remove('active');
+            
+            // Adjust current page if needed
+            const totalPages = Math.ceil(campaigns.length / ITEMS_PER_PAGE);
+            if (currentPage > totalPages) {
+                currentPage = Math.max(1, totalPages);
+            }
+            
+            renderCampaigns();
+        }
+
+        // Delete campaign
+        function deleteCampaign(index) {
+            if (confirm('Are you sure you want to delete this campaign?')) {
+                campaigns.splice(index, 1);
+                saveCampaigns();
+                
+                // Adjust current page
+                const totalPages = Math.ceil(campaigns.length / ITEMS_PER_PAGE);
+                if (currentPage > totalPages) {
+                    currentPage = Math.max(1, totalPages);
+                }
+                
+                renderCampaigns();
+            }
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Event Listeners
+        document.getElementById('createCampaignBtn').addEventListener('click', showCreateModal);
+        document.getElementById('saveCampaignBtn').addEventListener('click', saveCampaign);
+        document.getElementById('cancelModalBtn').addEventListener('click', () => {
+            document.getElementById('campaignModal').classList.remove('active');
+        });
+
+        // Close modal on overlay click
+        document.getElementById('campaignModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                this.classList.remove('active');
+            }
+        });
+
+        // Initialize
+        loadCampaigns();
+        renderCampaigns();
+    </script>
+</body>
+</html>

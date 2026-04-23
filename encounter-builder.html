@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Encounter Builder · Dragon's Hoard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Inter:ital,opsz,wght@0,14..32,200..800;1,14..32,200..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        /* Additional encounter builder styles */
+        .encounter-form {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid #5e4a2e;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .enemy-row {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid #3a2c19;
+            border-radius: 10px;
+            padding: 0.8rem;
+            margin-bottom: 0.8rem;
+            transition: all 0.25s ease;
+            animation: slideIn 0.3s ease;
+        }
+        
+        .enemy-row:hover {
+            border-color: #7a623f;
+            background: rgba(0, 0, 0, 0.4);
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        .xp-display {
+            background: linear-gradient(145deg, #2d2414, #1a120b);
+            border: 2px solid #b49450;
+            border-radius: 15px;
+            padding: 1rem 1.5rem;
+            text-align: center;
+            font-size: 1.3rem;
+            color: #f5d742;
+            font-weight: bold;
+            font-family: 'MedievalSharp', cursive;
+            text-shadow: 0 0 10px rgba(245, 215, 66, 0.4);
+        }
+        
+        .saved-encounter {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: var(--radius-sm);
+            padding: 1rem 1.3rem;
+            box-shadow: var(--shadow-card);
+            transition: all var(--transition-speed) ease;
+            cursor: pointer;
+        }
+        
+        .saved-encounter:hover {
+            background: var(--bg-card-hover);
+            border-color: #daa520;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.8), 0 0 15px rgba(218, 165, 32, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .saved-encounter.expanded {
+            border-color: #e4b962;
+            box-shadow: 0 0 25px rgba(218, 165, 32, 0.4);
+        }
+        
+        .saved-encounter .encounter-details {
+            display: none;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(180, 149, 75, 0.3);
+        }
+        
+        .saved-encounter.expanded .encounter-details {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+        
+        .enemy-list {
+            list-style: none;
+            padding-left: 0;
+        }
+        
+        .enemy-list li {
+            padding: 0.3rem 0;
+            color: #b9a577;
+            border-bottom: 1px solid rgba(180, 149, 75, 0.1);
+        }
+        
+        .enemy-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .enemy-list li::before {
+            content: '⚔️ ';
+            margin-right: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-scroll">
+        <div class="title-section">
+            <h1>⚔️ Dragon's Hoard ⚔️</h1>
+        </div>
+        
+        <nav class="nav-bar">
+            <a href="campaign.html" class="nav-btn">📜 Campaigns</a>
+            <a href="npc-generator.html" class="nav-btn">🧝 NPC Generator</a>
+            <a href="encounter-builder.html" class="nav-btn active-tab">⚔️ Encounters</a>
+            <a href="dice-roller.html" class="nav-btn">🎲 Dice Roller</a>
+            <a href="lore-library.html" class="nav-btn">📖 Lore Library</a>
+        </nav>
+        
+        <div class="view-container">
+            <h2>⚔️ Encounter Builder</h2>
+            
+            <!-- Encounter Creation Form -->
+            <div class="encounter-form">
+                <div class="flex-column">
+                    <div>
+                        <label style="color: #b9a577; font-size: 0.9rem; margin-bottom: 0.3rem; display: block;">Encounter Name</label>
+                        <input type="text" id="encounterName" class="input-field" placeholder="Encounter name" maxlength="50" pattern="[A-Za-z0-9\s]+" title="Only letters, numbers, and spaces allowed">
+                    </div>
+                    
+                    <div id="enemiesList">
+                        <!-- Enemy entries will be added here dynamically -->
+                    </div>
+                    
+                    <button id="addEnemyBtn" class="btn-gold" style="align-self: flex-start;">➕ Add Enemy</button>
+                    
+                    <div class="flex-row" style="justify-content: space-between; align-items: center; margin-top: 1rem;">
+                        <div class="xp-display" id="totalXP">Total XP: 0</div>
+                        <button id="saveEncounterBtn" class="btn-gold">💾 Save Encounter</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Saved Encounters -->
+            <h3 style="margin-top: 2rem;">📋 Saved Encounters</h3>
+            <div class="card-list" id="savedEncountersList"></div>
+            <div class="pagination" id="encounterPagination"></div>
+        </div>
+    </div>
+
+    <script>
+        // ========== CONSTANTS ==========
+        const xpByCR = {
+            0: 0,
+            1: 200,
+            2: 450,
+            3: 700,
+            4: 1100,
+            5: 1800
+        };
+
+        function getMultiplier(enemyCount) {
+            if (enemyCount === 1) return 1;
+            if (enemyCount === 2) return 1.5;
+            if (enemyCount >= 3 && enemyCount <= 6) return 2;
+            if (enemyCount >= 7 && enemyCount <= 10) return 2.5;
+            if (enemyCount >= 11 && enemyCount <= 14) return 3;
+            return 4; // 15+
+        }
+
+        const STORAGE_KEY = 'dnd_encounters';
+        const ITEMS_PER_PAGE = 10;
+        
+        let savedEncounters = [];
+        let currentEnemies = [];
+        let currentPage = 1;
+
+        // ========== DATA MANAGEMENT ==========
+        function loadEncounters() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            savedEncounters = stored ? JSON.parse(stored) : [];
+        }
+
+        function saveEncounters() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(savedEncounters));
+        }
+
+        // ========== ENEMY MANAGEMENT ==========
+        function createEnemyEntry(index) {
+            return `
+                <div class="enemy-row flex-row" data-index="${index}" style="align-items: center;">
+                    <input type="number" class="input-field enemy-count" value="1" min="1" step="1" 
+                           style="flex: 0.5;" onchange="updateEnemy(${index})" 
+                           oninput="this.value = this.value.replace(/[^0-9]/g, ''); if(this.value < 1) this.value = 1;">
+                    <input type="text" class="input-field enemy-name" placeholder="Enemy" maxlength="50" 
+                           pattern="[A-Za-z\s]+" style="flex: 1.5;" oninput="updateEnemy(${index})">
+                    <select class="input-field enemy-cr" style="flex: 1;" onchange="updateEnemy(${index})">
+                        <option value="0">CR 0</option>
+                        <option value="1">CR 1</option>
+                        <option value="2">CR 2</option>
+                        <option value="3">CR 3</option>
+                        <option value="4">CR 4</option>
+                        <option value="5">CR 5</option>
+                    </select>
+                    <button class="btn-danger btn-small" onclick="removeEnemy(${index})">🗑️</button>
+                </div>
+            `;
+        }
+
+        function addEnemy() {
+            const index = currentEnemies.length;
+            currentEnemies.push({
+                count: 1,
+                name: '',
+                cr: 0
+            });
+            
+            const listDiv = document.getElementById('enemiesList');
+            listDiv.insertAdjacentHTML('beforeend', createEnemyEntry(index));
+            calculateXP();
+        }
+
+        function removeEnemy(index) {
+            currentEnemies.splice(index, 1);
+            refreshEnemyList();
+            calculateXP();
+        }
+
+        function updateEnemy(index) {
+            const row = document.querySelector(`.enemy-row[data-index="${index}"]`);
+            if (!row) return;
+            
+            const countInput = row.querySelector('.enemy-count');
+            const nameInput = row.querySelector('.enemy-name');
+            const crSelect = row.querySelector('.enemy-cr');
+            
+            currentEnemies[index] = {
+                count: parseInt(countInput.value) || 1,
+                name: nameInput.value.trim(),
+                cr: parseInt(crSelect.value)
+            };
+            
+            calculateXP();
+        }
+
+        function refreshEnemyList() {
+            const listDiv = document.getElementById('enemiesList');
+            listDiv.innerHTML = currentEnemies.map((enemy, index) => createEnemyEntry(index)).join('');
+            calculateXP();
+        }
+
+        function calculateXP() {
+            let totalBaseXP = 0;
+            let totalEnemies = 0;
+            
+            currentEnemies.forEach(enemy => {
+                const count = enemy.count || 1;
+                const cr = enemy.cr || 0;
+                totalBaseXP += xpByCR[cr] * count;
+                totalEnemies += count;
+            });
+            
+            const multiplier = getMultiplier(totalEnemies);
+            const adjustedXP = Math.floor(totalBaseXP * multiplier);
+            
+            // Only display the XP total, without enemy count or multiplier
+            document.getElementById('totalXP').textContent = `Total XP: ${adjustedXP}`;
+        }
+
+        // ========== VALIDATION ==========
+        function isValidEncounterName(name) {
+            return /^[A-Za-z0-9\s]+$/.test(name) && name.trim().length > 0 && name.length <= 50;
+        }
+
+        function isValidEnemyName(name) {
+            return /^[A-Za-z\s]+$/.test(name) && name.trim().length > 0;
+        }
+
+        // ========== SAVE ENCOUNTER ==========
+        function saveEncounter() {
+            const encounterName = document.getElementById('encounterName').value.trim();
+            
+            if (!isValidEncounterName(encounterName)) {
+                alert('Encounter name must contain only letters, numbers, and spaces (max 50 characters).');
+                return;
+            }
+            
+            // Filter valid enemies
+            const validEnemies = currentEnemies.filter(e => {
+                return e.count >= 1 && isValidEnemyName(e.name);
+            });
+            
+            if (validEnemies.length === 0) {
+                alert('Please add at least one valid enemy (name with letters only, count of at least 1).');
+                return;
+            }
+            
+            // Calculate XP
+            let totalBaseXP = 0;
+            let totalEnemies = 0;
+            
+            validEnemies.forEach(enemy => {
+                totalBaseXP += xpByCR[enemy.cr] * enemy.count;
+                totalEnemies += enemy.count;
+            });
+            
+            const multiplier = getMultiplier(totalEnemies);
+            const adjustedXP = Math.floor(totalBaseXP * multiplier);
+            
+            const encounter = {
+                name: encounterName,
+                enemies: validEnemies.map(e => ({...e})),
+                totalXP: adjustedXP,
+                date: new Date().toISOString()
+            };
+            
+            savedEncounters.unshift(encounter);
+            saveEncounters();
+            
+            // Reset form
+            document.getElementById('encounterName').value = '';
+            currentEnemies = [];
+            document.getElementById('enemiesList').innerHTML = '';
+            document.getElementById('totalXP').textContent = 'Total XP: 0';
+            
+            // Add one empty enemy row for convenience
+            addEnemy();
+            
+            renderSavedEncounters();
+        }
+
+        // ========== RENDER SAVED ENCOUNTERS ==========
+        function renderSavedEncounters() {
+            const listDiv = document.getElementById('savedEncountersList');
+            const pagination = document.getElementById('encounterPagination');
+            
+            const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+            const endIndex = startIndex + ITEMS_PER_PAGE;
+            const pageEncounters = savedEncounters.slice(startIndex, endIndex);
+            
+            if (savedEncounters.length === 0) {
+                listDiv.innerHTML = `
+                    <div style="text-align: center; padding: 2rem; color: #8b7355;">
+                        <p>No saved encounters yet.</p>
+                        <p style="font-size: 0.9rem;">Create your first encounter above!</p>
+                    </div>
+                `;
+                pagination.innerHTML = '';
+                return;
+            }
+            
+            listDiv.innerHTML = pageEncounters.map((encounter, index) => {
+                const actualIndex = startIndex + index;
+                const enemyListItems = encounter.enemies.map(e => 
+                    `<li>${e.count}x ${escapeHtml(e.name)} (CR ${e.cr})</li>`
+                ).join('');
+                
+                return `
+                    <div class="saved-encounter" onclick="toggleEncounterCard(this, ${actualIndex})">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                            <div>
+                                <div class="card-title">${escapeHtml(encounter.name)}</div>
+                                <div style="color: #f5d742; font-weight: bold; margin-top: 0.3rem;">
+                                    Total XP: ${encounter.totalXP}
+                                </div>
+                            </div>
+                            <button class="btn-danger btn-small" onclick="event.stopPropagation(); deleteEncounter(${actualIndex})">🗑️</button>
+                        </div>
+                        <div class="encounter-details">
+                            <ul class="enemy-list">
+                                ${enemyListItems}
+                            </ul>
+                            <div style="color: #6b5a3b; font-size: 0.8rem; margin-top: 0.5rem;">
+                                Created: ${formatDate(encounter.date)}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            // Pagination
+            const totalPages = Math.ceil(savedEncounters.length / ITEMS_PER_PAGE);
+            let paginationHTML = '';
+            
+            if (totalPages > 1) {
+                paginationHTML += `<button ${currentPage === 1 ? 'disabled' : ''} onclick="changeEncounterPage(${currentPage - 1})">◀ Prev</button>`;
+                
+                for (let i = 1; i <= totalPages; i++) {
+                    paginationHTML += `<button class="${i === currentPage ? 'active-page' : ''}" onclick="changeEncounterPage(${i})">${i}</button>`;
+                }
+                
+                paginationHTML += `<button ${currentPage === totalPages ? 'disabled' : ''} onclick="changeEncounterPage(${currentPage + 1})">Next ▶</button>`;
+            }
+            
+            pagination.innerHTML = paginationHTML;
+        }
+
+        function toggleEncounterCard(card, index) {
+            if (event.target.closest('button')) return;
+            
+            const isExpanded = card.classList.contains('expanded');
+            
+            // Close all other expanded cards
+            document.querySelectorAll('.saved-encounter.expanded').forEach(c => {
+                if (c !== card) c.classList.remove('expanded');
+            });
+            
+            // Toggle current card
+            if (isExpanded) {
+                card.classList.remove('expanded');
+            } else {
+                card.classList.add('expanded');
+            }
+        }
+
+        function changeEncounterPage(page) {
+            const totalPages = Math.ceil(savedEncounters.length / ITEMS_PER_PAGE);
+            if (page >= 1 && page <= totalPages) {
+                currentPage = page;
+                renderSavedEncounters();
+            }
+        }
+
+        function deleteEncounter(index) {
+            if (confirm('Are you sure you want to delete this encounter?')) {
+                savedEncounters.splice(index, 1);
+                saveEncounters();
+                
+                const totalPages = Math.ceil(savedEncounters.length / ITEMS_PER_PAGE);
+                if (currentPage > totalPages) currentPage = Math.max(1, totalPages);
+                
+                renderSavedEncounters();
+            }
+        }
+
+        // ========== UTILITY ==========
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        // ========== EVENT LISTENERS ==========
+        document.getElementById('addEnemyBtn').addEventListener('click', addEnemy);
+        document.getElementById('saveEncounterBtn').addEventListener('click', saveEncounter);
+
+        // ========== INITIALIZATION ==========
+        loadEncounters();
+        renderSavedEncounters();
+        addEnemy(); // Start with one enemy entry automatically
+        
+        console.log('⚔️ Encounter Builder initialized with', savedEncounters.length, 'saved encounters');
+    </script>
+</body>
+</html>

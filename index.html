@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dragon's Hoard · DM Toolbox</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Inter:ital,opsz,wght@0,14..32,200..800;1,14..32,200..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="app-scroll">
+        <div class="title-section">
+            <h1>⚔️ Dragon's Hoard ⚔️</h1>
+        </div>
+        
+        <nav class="nav-bar" id="navbar">
+            <a href="campaign.html" class="nav-btn active-tab">📜 Campaigns</a>
+            <a href="npc-generator.html" class="nav-btn">🧝 NPC Generator</a>
+            <a href="encounter-builder.html" class="nav-btn">⚔️ Encounters</a>
+            <a href="dice-roller.html" class="nav-btn">🎲 Dice Roller</a>
+            <a href="lore-library.html" class="nav-btn">📖 Lore Library</a>
+        </nav>
+        
+        <div class="view-container">
+            <h2>🏰 Welcome, Game Master</h2>
+            <p style="margin: 1rem 0; font-size: 1.1rem; color: #b9a577;">
+                Your sanctuary for crafting epic adventures awaits. Navigate through the tabs above to manage campaigns, 
+                generate NPCs, build encounters, roll dice, and chronicle your world's lore.
+            </p>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-top: 2rem;">
+                <div class="entry-card" style="text-align: center; cursor: pointer;" onclick="window.location.href='campaign.html'">
+                    <div style="font-size: 2rem;">📜</div>
+                    <div class="card-title">Campaign Manager</div>
+                    <p style="font-size: 0.85rem; color: #b9a577;">Create and track your epic campaigns</p>
+                </div>
+                <div class="entry-card" style="text-align: center; cursor: pointer;" onclick="window.location.href='npc-generator.html'">
+                    <div style="font-size: 2rem;">🧝</div>
+                    <div class="card-title">NPC Generator</div>
+                    <p style="font-size: 0.85rem; color: #b9a577;">Bring characters to life instantly</p>
+                </div>
+                <div class="entry-card" style="text-align: center; cursor: pointer;" onclick="window.location.href='encounter-builder.html'">
+                    <div style="font-size: 2rem;">⚔️</div>
+                    <div class="card-title">Encounter Builder</div>
+                    <p style="font-size: 0.85rem; color: #b9a577;">Balance your combat encounters</p>
+                </div>
+                <div class="entry-card" style="text-align: center; cursor: pointer;" onclick="window.location.href='dice-roller.html'">
+                    <div style="font-size: 2rem;">🎲</div>
+                    <div class="card-title">Dice Roller</div>
+                    <p style="font-size: 0.85rem; color: #b9a577;">Roll with style and precision</p>
+                </div>
+                <div class="entry-card" style="text-align: center; cursor: pointer;" onclick="window.location.href='lore-library.html'">
+                    <div style="font-size: 2rem;">📖</div>
+                    <div class="card-title">Lore Library</div>
+                    <p style="font-size: 0.85rem; color: #b9a577;">Chronicle your world's history</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

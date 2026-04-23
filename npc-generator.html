@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NPC Generator · Dragon's Hoard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Inter:ital,opsz,wght@0,14..32,200..800;1,14..32,200..800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        /* NPC Generator specific styles */
+        .generator-section {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid #5e4a2e;
+            border-radius: 20px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .current-npc-display {
+            background: linear-gradient(145deg, #3a2c19, #1f1809);
+            border: 2px solid #b49450;
+            border-radius: 20px;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+            animation: fadeIn 0.4s ease;
+        }
+        
+        .npc-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .npc-name {
+            font-family: 'MedievalSharp', cursive;
+            font-size: 1.8rem;
+            color: #f5d742;
+            text-shadow: 0 0 10px rgba(245, 215, 66, 0.4);
+        }
+        
+        .npc-meta {
+            color: #daa520;
+            font-size: 1rem;
+            margin-top: 0.2rem;
+        }
+        
+        .npc-details-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+        
+        .npc-detail-item {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid #5e4a2e;
+            border-radius: 12px;
+            padding: 1rem;
+        }
+        
+        .npc-detail-label {
+            color: #daa520;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 0.5rem;
+            font-weight: bold;
+        }
+        
+        .npc-detail-value {
+            color: #e8d7b5;
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+        
+        .npc-facts-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .npc-facts-list li {
+            padding: 0.3rem 0;
+            color: #b9a577;
+            border-bottom: 1px solid rgba(180, 149, 75, 0.15);
+            font-size: 0.9rem;
+        }
+        
+        .npc-facts-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .npc-facts-list li::before {
+            content: '✦ ';
+            color: #daa520;
+            margin-right: 0.3rem;
+        }
+        
+        /* Saved NPC cards - smaller style */
+        .npc-saved-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 0.8rem;
+            margin-top: 1rem;
+            max-height: 600px;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+        
+        .npc-saved-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 15px;
+            padding: 0.9rem;
+            box-shadow: var(--shadow-card);
+            transition: all var(--transition-speed) ease;
+            cursor: pointer;
+            position: relative;
+        }
+        
+        .npc-saved-card:hover {
+            background: var(--bg-card-hover);
+            border-color: #daa520;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.8), 0 0 12px rgba(218, 165, 32, 0.25);
+            transform: translateY(-2px);
+        }
+        
+        .npc-saved-card.expanded {
+            grid-column: 1 / -1;
+            cursor: default;
+            border-color: #e4b962;
+            box-shadow: 0 0 25px rgba(218, 165, 32, 0.4);
+        }
+        
+        .npc-saved-preview {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        
+        .npc-saved-details {
+            display: none;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(180, 149, 75, 0.3);
+        }
+        
+        .npc-saved-card.expanded .npc-saved-details {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-15px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .save-notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(180deg, #4a6a2a 0%, #2a4a1a 100%);
+            border: 1px solid #6aaa4a;
+            color: #d4f7c0;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.6);
+            z-index: 1000;
+            font-family: 'MedievalSharp', cursive;
+            animation: slideInRight 0.3s ease, fadeOut 0.3s ease 1.7s forwards;
+        }
+        
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-scroll">
+        <div class="title-section">
+            <h1>⚔️ Dragon's Hoard ⚔️</h1>
+        </div>
+        
+        <nav class="nav-bar">
+            <a href="campaign.html" class="nav-btn">📜 Campaigns</a>
+            <a href="npc-generator.html" class="nav-btn active-tab">🧝 NPC Generator</a>
+            <a href="encounter-builder.html" class="nav-btn">⚔️ Encounters</a>
+            <a href="dice-roller.html" class="nav-btn">🎲 Dice Roller</a>
+            <a href="lore-library.html" class="nav-btn">📖 Lore Library</a>
+        </nav>
+        
+        <div class="view-container">
+            <h2>🧝 NPC Generator</h2>
+            
+            <!-- Generator Controls -->
+            <div class="generator-section">
+                <div class="flex-row" style="margin-bottom: 1rem;">
+                    <select id="raceSelect" class="input-field" style="flex: 1;">
+                        <option value="any">Any Race</option>
+                        <option value="Human">Human</option>
+                        <option value="Elf">Elf</option>
+                        <option value="Half-Elf">Half-Elf</option>
+                        <option value="Gnome">Gnome</option>
+                        <option value="Dwarf">Dwarf</option>
+                        <option value="Halfling">Halfling</option>
+                        <option value="Half-Orc">Half-Orc</option>
+                        <option value="Dragonborn">Dragonborn</option>
+                        <option value="Tiefling">Tiefling</option>
+                    </select>
+                    
+                    <select id="genderSelect" class="input-field" style="flex: 1;">
+                        <option value="any">Any Gender</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Non-binary">Non-binary</option>
+                    </select>
+                    
+                    <button id="generateBtn" class="btn-gold">🌀 Generate NPC</button>
+                </div>
+                
+                <!-- Current Generated NPC Display -->
+                <div id="currentNPCContainer">
+                    <div style="text-align: center; padding: 2rem; color: #8b7355;">
+                        <p style="font-size: 2rem;">🎭</p>
+                        <p>Select options and generate an NPC</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Saved NPCs Section -->
+            <div class="flex-between" style="margin-bottom: 1rem;">
+                <h3 style="margin: 0;">📋 Saved NPCs</h3>
+            </div>
+            <div class="npc-saved-grid" id="savedNPCGrid"></div>
+            <div class="pagination" id="npcPagination"></div>
+        </div>
+    </div>
+
+    <script>
+        // ========== NPC DATA POOLS ==========
+        const namePools = {
+            Human: ["Thorn Ironveil", "Elena Stormwind", "Marcus Blackwood", "Serena Lightfoot", "Gareth Dragonsbane", "Isabella Shadowend", "Cedric Thornfield", "Margaret Ashworth"],
+            Elf: ["Aelindra Moonshadow", "Theron Silentarrow", "Lirael Starweaver", "Caelan Nightbreeze", "Elowen Dawnweaver", "Fingolfin Swiftbrook", "Naeris Autumnwind", "Sylvaris Moonwhisper"],
+            "Half-Elf": ["Kaelen Duskwalker", "Sera Thornberry", "Dorian Halfshadow", "Yuki Dawnchaser", "Raven Evenwood", "Talia Silverhand", "Aldric Stormborn", "Lyra Quickwater"],
+            Gnome: ["Fizzwick Gearspring", "Nissa Tinkertop", "Brimble Copperkettle", "Zanna Sparkwhistle", "Pippin Quickfingers", "Glimmer Tinkerspark", "Tobias Wrenchbit", "Fiona Fizzlebang"],
+            Dwarf: ["Grommash Stonefoot", "Brynn Ironforge", "Thrain Battlehammer", "Helga Deepdelver", "Durin Granitebeard", "Morrin Flamebeard", "Borin Shieldbearer", "Greta Anvilson"],
+            Halfling: ["Bramblesweet Thornberry", "Pippin Lightfoot", "Rosie Underhill", "Milo Goodbarrel", "Cora Tealeaf", "Finnan Greenbottle", "Lobelia Sackville", "Tobold Tunnelly"],
+            "Half-Orc": ["Gralk Bloodfang", "Ursa Ironclaw", "Thokk Skullcrusher", "Mara Wolfheart", "Kargash Thunderfist", "Zara Stormrage", "Rukhan Grimblade", "Asha Warfang"],
+            Dragonborn: ["Korthak Firebreath", "Sszarath Stormscale", "Balthazar Iceheart", "Tiamat's Chosen", "Raegar Thunderclaw", "Vex'ahlia Ashwalker", "Arjhan Balefire", "Nala Dragonheart"],
+            Tiefling: ["Morthos Darkwater", "Lilith Shadowend", "Azrael Nightshade", "Seraphina Flameseeker", "Dante Hellfire", "Raven Nightshade", "Valefar Dusksoul", "Mira Infernis"]
+        };
+
+        const voiceDescriptions = [
+            "Deep and resonant, like distant thunder rolling across mountains",
+            "Soft and melodic, each word flowing like a gentle stream",
+            "Raspy whisper, as if sharing secrets meant for only you",
+            "Booming and authoritative, commands immediate attention",
+            "Gentle lilt with a musical quality that soothes listeners",
+            "Crackling with barely contained energy and enthusiasm",
+            "Smooth as silk, persuasive and disarmingly calm",
+            "Gravelly growl that speaks of hardship and resilience"
+        ];
+
+        const appearanceDescriptions = [
+            "Sharp, angular features with piercing eyes that miss nothing",
+            "Round, friendly face with a warm smile that puts others at ease",
+            "Weathered skin marked by years of adventure and battle",
+            "Elegant and statuesque, moving with practiced, fluid grace",
+            "Rugged appearance with wild, untamed hair and fierce determination",
+            "Delicate features with an almost ethereal, otherworldly quality",
+            "Imposing stature with a stern gaze that makes others reconsider",
+            "Wiry and quick-moving, always alert like a coiled spring"
+        ];
+
+        const motivations = [
+            "Seeks vengeance for a loved one lost to dark forces",
+            "Desires to prove their worth to their clan or family name",
+            "Searching for a legendary artifact of immense and ancient power",
+            "Wants to protect the innocent at any personal cost",
+            "Dreams of retiring peacefully and opening a quiet tavern",
+            "Seeks forbidden knowledge hidden in crumbling ruins",
+            "Hopes to redeem a dark and troubled past through good deeds",
+            "Longs to explore uncharted lands beyond the known maps",
+            "Wishes to overthrow a corrupt and tyrannical ruler",
+            "Seeks to master a forbidden and dangerous form of magic"
+        ];
+
+        const randomFacts = [
+            "Secretly writes beautiful poetry in a hidden journal",
+            "Has an irrational but overwhelming fear of house cats",
+            "Once wrestled a fully grown bear and emerged victorious",
+            "Collects rare and exotic spices from the farthest lands",
+            "Speaks four languages fluently, plus two dead ones",
+            "Has a twin sibling they've never met nor known about",
+            "Owns a seemingly mundane lucky charm that never leaves them",
+            "Can play three different musical instruments masterfully",
+            "Has a mysterious dragon-shaped birthmark on their back",
+            "Once saved a drowning prince from a frozen lake",
+            "Is deathly allergic to a common ingredient in healing potions",
+            "Keeps a detailed, illustrated journal of their nightly dreams",
+            "Has a pet that displays disturbingly high intelligence",
+            "Knows a secret, forgotten entrance into the walled city",
+            "Was raised by wolves in the deep northern wilderness",
+            "Has never once seen the ocean in their entire life",
+            "Can identify any known poison by its smell alone",
+            "Once spent an entire year living underground with dwarves",
+            "Has vivid prophetic dreams that sometimes come true",
+            "Is secretly descended from a deposed royal bloodline"
+        ];
+
+        // ========== STATE ==========
+        const STORAGE_KEY = 'dnd_npcs';
+        const ITEMS_PER_PAGE = 20;
+        
+        let savedNPCs = [];
+        let currentNPC = null;
+        let currentPage = 1;
+
+        // ========== STORAGE ==========
+        function loadNPCs() {
+            try {
+                const stored = localStorage.getItem(STORAGE_KEY);
+                savedNPCs = stored ? JSON.parse(stored) : [];
+            } catch (e) {
+                console.error('Error loading NPCs:', e);
+                savedNPCs = [];
+            }
+        }
+
+        function saveNPCsToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(savedNPCs));
+                return true;
+            } catch (e) {
+                console.error('Error saving NPCs:', e);
+                return false;
+            }
+        }
+
+        // ========== HELPERS ==========
+        function getRandomFromArray(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function getRandomFacts(count = 3) {
+            const shuffled = [...randomFacts].sort(() => 0.5 - Math.random());
+            return shuffled.slice(0, count);
+        }
+
+        // ========== NPC GENERATION ==========
+        function generateNPC() {
+            const raceChoice = document.getElementById('raceSelect').value;
+            const genderChoice = document.getElementById('genderSelect').value;
+            
+            // Determine race
+            let race;
+            if (raceChoice === 'any') {
+                const races = Object.keys(namePools);
+                race = getRandomFromArray(races);
+            } else {
+                race = raceChoice;
+            }
+            
+            // Determine gender
+            let gender;
+            if (genderChoice === 'any') {
+                gender = getRandomFromArray(['Male', 'Female', 'Non-binary']);
+            } else {
+                gender = genderChoice;
+            }
+            
+            // Get name from appropriate pool
+            const nameList = namePools[race] || namePools['Human'];
+            const name = getRandomFromArray(nameList);
+            
+            // Generate traits
+            const voice = getRandomFromArray(voiceDescriptions);
+            const look = getRandomFromArray(appearanceDescriptions);
+            const motivation = getRandomFromArray(motivations);
+            const facts = getRandomFacts(3);
+            
+            currentNPC = {
+                name,
+                race,
+                gender,
+                voice,
+                look,
+                motivation,
+                facts,
+                generatedAt: new Date().toISOString()
+            };
+            
+            displayCurrentNPC();
+        }
+
+        function displayCurrentNPC() {
+            const container = document.getElementById('currentNPCContainer');
+            
+            if (!currentNPC) {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: 2rem; color: #8b7355;">
+                        <p style="font-size: 2rem;">🎭</p>
+                        <p>Select options and generate an NPC</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = `
+                <div class="current-npc-display">
+                    <div class="npc-header">
+                        <div>
+                            <div class="npc-name">${escapeHtml(currentNPC.name)}</div>
+                            <div class="npc-meta">${escapeHtml(currentNPC.race)} · ${escapeHtml(currentNPC.gender)}</div>
+                        </div>
+                        <button class="btn-gold" onclick="saveCurrentNPC()">💾 Save NPC</button>
+                    </div>
+                    
+                    <div class="npc-details-grid">
+                        <div class="npc-detail-item">
+                            <div class="npc-detail-label">🗣️ Voice</div>
+                            <div class="npc-detail-value">${escapeHtml(currentNPC.voice)}</div>
+                        </div>
+                        <div class="npc-detail-item">
+                            <div class="npc-detail-label">👁️ Appearance</div>
+                            <div class="npc-detail-value">${escapeHtml(currentNPC.look)}</div>
+                        </div>
+                        <div class="npc-detail-item">
+                            <div class="npc-detail-label">💭 Motivation</div>
+                            <div class="npc-detail-value">${escapeHtml(currentNPC.motivation)}</div>
+                        </div>
+                        <div class="npc-detail-item">
+                            <div class="npc-detail-label">📜 Random Facts</div>
+                            <ul class="npc-facts-list">
+                                ${currentNPC.facts.map(f => `<li>${escapeHtml(f)}</li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ========== SAVE FUNCTIONALITY ==========
+        function saveCurrentNPC() {
+            if (!currentNPC) {
+                alert('Please generate an NPC first!');
+                return;
+            }
+            
+            // Create a clean copy to save
+            const npcToSave = {
+                name: currentNPC.name,
+                race: currentNPC.race,
+                gender: currentNPC.gender,
+                voice: currentNPC.voice,
+                look: currentNPC.look,
+                motivation: currentNPC.motivation,
+                facts: [...currentNPC.facts],
+                savedAt: new Date().toISOString()
+            };
+            
+            // Add to beginning of array
+            savedNPCs.unshift(npcToSave);
+            
+            // Save to localStorage
+            if (saveNPCsToStorage()) {
+                showNotification('NPC saved successfully!');
+                currentPage = 1;
+                renderSavedNPCs();
+            } else {
+                alert('Failed to save NPC. Storage might be full.');
+            }
+        }
+
+        function showNotification(message) {
+            // Remove existing notification
+            const existing = document.querySelector('.save-notification');
+            if (existing) existing.remove();
+            
+            const notification = document.createElement('div');
+            notification.className = 'save-notification';
+            notification.textContent = '✅ ' + message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.remove();
+                }
+            }, 2000);
+        }
+
+        function deleteNPC(index) {
+            if (confirm(`Delete "${savedNPCs[index].name}"?`)) {
+                savedNPCs.splice(index, 1);
+                saveNPCsToStorage();
+                
+                const totalPages = Math.ceil(savedNPCs.length / ITEMS_PER_PAGE);
+                if (currentPage > totalPages) {
+                    currentPage = Math.max(1, totalPages);
+                }
+                
+                renderSavedNPCs();
+            }
+        }
+
+        // ========== RENDER SAVED NPCs ==========
+        function renderSavedNPCs() {
+            const grid = document.getElementById('savedNPCGrid');
+            const pagination = document.getElementById('npcPagination');
+            
+            if (savedNPCs.length === 0) {
+                grid.innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 2rem; color: #8b7355;">
+                        <p style="font-size: 1.5rem;">📋</p>
+                        <p>No saved NPCs yet</p>
+                        <p style="font-size: 0.85rem;">Generate and save your first NPC!</p>
+                    </div>
+                `;
+                pagination.innerHTML = '';
+                return;
+            }
+            
+            const totalPages = Math.ceil(savedNPCs.length / ITEMS_PER_PAGE);
+            if (currentPage > totalPages) currentPage = totalPages;
+            
+            const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+            const endIndex = Math.min(startIndex + ITEMS_PER_PAGE, savedNPCs.length);
+            const pageNPCs = savedNPCs.slice(startIndex, endIndex);
+            
+            grid.innerHTML = pageNPCs.map((npc, index) => {
+                const actualIndex = startIndex + index;
+                
+                return `
+                    <div class="npc-saved-card" onclick="toggleCard(this, ${actualIndex})">
+                        <div class="npc-saved-preview">
+                            <div style="flex: 1;">
+                                <div style="font-weight: bold; color: #f5d742; font-size: 0.95rem;">
+                                    ${escapeHtml(npc.name)}
+                                </div>
+                                <div style="color: #b9a577; font-size: 0.8rem; margin-top: 0.2rem;">
+                                    ${escapeHtml(npc.race)} · ${escapeHtml(npc.gender)}
+                                </div>
+                            </div>
+                            <button class="btn-danger btn-small" 
+                                    onclick="event.stopPropagation(); deleteNPC(${actualIndex})"
+                                    style="flex-shrink: 0;">
+                                🗑️
+                            </button>
+                        </div>
+                        <div class="npc-saved-details">
+                            <div class="npc-detail-item" style="margin-bottom: 0.5rem;">
+                                <div class="npc-detail-label">🗣️ Voice</div>
+                                <div class="npc-detail-value">${escapeHtml(npc.voice)}</div>
+                            </div>
+                            <div class="npc-detail-item" style="margin-bottom: 0.5rem;">
+                                <div class="npc-detail-label">👁️ Appearance</div>
+                                <div class="npc-detail-value">${escapeHtml(npc.look)}</div>
+                            </div>
+                            <div class="npc-detail-item" style="margin-bottom: 0.5rem;">
+                                <div class="npc-detail-label">💭 Motivation</div>
+                                <div class="npc-detail-value">${escapeHtml(npc.motivation)}</div>
+                            </div>
+                            <div class="npc-detail-item">
+                                <div class="npc-detail-label">📜 Facts</div>
+                                <ul class="npc-facts-list">
+                                    ${npc.facts.map(f => `<li>${escapeHtml(f)}</li>`).join('')}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            // Rendire pagination
+            renderPagination(totalPages);
+        }
+
+        function renderPagination(totalPages) {
+            const pagination = document.getElementById('npcPagination');
+            
+            if (totalPages <= 1) {
+                pagination.innerHTML = '';
+                return;
+            }
+            
+            let html = '';
+            html += `<button ${currentPage === 1 ? 'disabled' : ''} onclick="changePage(${currentPage - 1})">◀ Prev</button>`;
+            
+            for (let i = 1; i <= totalPages; i++) {
+                html += `<button class="${i === currentPage ? 'active-page' : ''}" onclick="changePage(${i})">${i}</button>`;
+            }
+            
+            html += `<button ${currentPage === totalPages ? 'disabled' : ''} onclick="changePage(${currentPage + 1})">Next ▶</button>`;
+            
+            pagination.innerHTML = html;
+        }
+
+        function toggleCard(card, index) {
+            if (event.target.closest('button')) return;
+            
+            const isExpanded = card.classList.contains('expanded');
+            
+            // Close all other expanded cards
+            document.querySelectorAll('.npc-saved-card.expanded').forEach(c => {
+                if (c !== card) c.classList.remove('expanded');
+            });
+            
+            if (isExpanded) {
+                card.classList.remove('expanded');
+            } else {
+                card.classList.add('expanded');
+            }
+        }
+
+        function changePage(page) {
+            const totalPages = Math.ceil(savedNPCs.length / ITEMS_PER_PAGE);
+            if (page >= 1 && page <= totalPages) {
+                currentPage = page;
+                renderSavedNPCs();
+            }
+        }
+
+        // ========== UTILITY ==========
+        function escapeHtml(text) {
+            if (!text && text !== 0) return '';
+            const div = document.createElement('div');
+            div.textContent = String(text);
+            return div.innerHTML;
+        }
+
+        // ========== EVENT LISTENERS ==========
+        document.getElementById('generateBtn').addEventListener('click', generateNPC);
+        
+        // Space bar to quick generate
+        document.addEventListener('keydown', function(e) {
+            if (e.key === ' ' && e.target === document.body) {
+                e.preventDefault();
+                generateNPC();
+            }
+        });
+
+        // ========== INIT ==========
+        loadNPCs();
+        renderSavedNPCs();
+        generateNPC(); // Auto-generate first NPC
+    </script>
+</body>
+</html>
